@@ -39,7 +39,7 @@ def _recommended_line(next_item_: dict[str, Any] | None) -> str:
 def _human(payload: dict[str, Any]) -> str:
     coverage = payload["coverage"]
     lines = [
-        f"items: {coverage['total_items']} total, " f"{coverage['examined_ratio']:.0%} examined",
+        f"items: {coverage['total_items']} total, {coverage['examined_ratio']:.0%} examined",
         f"by state: {coverage['by_state']}",
         f"classes open: {coverage['classes_open']}",
         f"classes examined: {coverage['classes_examined']}",

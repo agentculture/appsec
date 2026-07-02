@@ -83,10 +83,11 @@ def cmd_learn(args: argparse.Namespace) -> int:
 
     if domain is not None:
         out_dir = getattr(args, "out", None) or "."
-        render(_scaffold_payload(domain, out_dir), json_mode=json_mode, human=_human)
-        return 0
+        payload = _scaffold_payload(domain, out_dir)
+    else:
+        payload = _framing_payload()
 
-    render(_framing_payload(), json_mode=json_mode, human=_human)
+    render(payload, json_mode=json_mode, human=_human)
     return 0
 
 
