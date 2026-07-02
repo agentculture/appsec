@@ -52,6 +52,21 @@ def _prompt(key: str) -> str:
     return input(_PROMPTS[key]).strip()
 
 
+def _resolve_field(current: Any, key: str, interactive: bool) -> Any:
+    """Return ``current`` unchanged unless it's missing and we may prompt."""
+    if current is not None or not interactive:
+        return current
+    return _prompt(key) or None
+
+
+def _resolve_languages(languages: list[str], interactive: bool) -> list[str]:
+    """Return ``languages`` unchanged unless empty and we may prompt."""
+    if languages or not interactive:
+        return languages
+    raw = _prompt("languages")
+    return [chunk.strip() for chunk in raw.split(",") if chunk.strip()]
+
+
 def _resolve_scope(args: argparse.Namespace) -> dict[str, Any]:
     """Build the scope dict from ``args``, prompting for gaps in human mode.
 
@@ -63,25 +78,13 @@ def _resolve_scope(args: argparse.Namespace) -> dict[str, Any]:
     project_type = getattr(args, "project_type", None)
     interactive = project_type is None and _stdin_is_tty()
 
-    if project_type is None and interactive:
-        project_type = _prompt("project_type") or None
-
-    languages = list(getattr(args, "language", None) or [])
-    if not languages and interactive:
-        raw = _prompt("languages")
-        languages = [chunk.strip() for chunk in raw.split(",") if chunk.strip()]
-
-    surface = getattr(args, "surface", None)
-    if surface is None and interactive:
-        surface = _prompt("surface") or None
-
-    use_case = getattr(args, "use_case", None)
-    if use_case is None and interactive:
-        use_case = _prompt("use_case") or None
-
-    targeted_system = getattr(args, "targeted_system", None)
-    if targeted_system is None and interactive:
-        targeted_system = _prompt("targeted_system") or None
+    project_type = _resolve_field(project_type, "project_type", interactive)
+    languages = _resolve_languages(list(getattr(args, "language", None) or []), interactive)
+    surface = _resolve_field(getattr(args, "surface", None), "surface", interactive)
+    use_case = _resolve_field(getattr(args, "use_case", None), "use_case", interactive)
+    targeted_system = _resolve_field(
+        getattr(args, "targeted_system", None), "targeted_system", interactive
+    )
 
     scope: dict[str, Any] = {
         "project_type": project_type,
