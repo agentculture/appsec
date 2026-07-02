@@ -1,0 +1,256 @@
+# Web application + API/backend knowledge base.
+#
+# Grounded in the OWASP Top 10 (2021). Every entry below carries a canonical
+# CWE id. See appsec/knowledge/__init__.py for the schema and the `priority`
+# convention (lower = check earlier / higher value).
+
+- id: web-idor
+  domain: web_api
+  owasp: "A01:2021-Broken Access Control"
+  cwe: CWE-639
+  title: Insecure Direct Object Reference (IDOR)
+  what_to_look_for: >
+    Endpoints that accept a user-supplied identifier (order id, account id,
+    file id) and fetch/mutate the referenced record without verifying the
+    caller actually owns or is authorized to access it.
+  where_to_look: >
+    REST/GraphQL resource handlers keyed by path or query params, ORM
+    lookups by primary key, file-download-by-id endpoints.
+  priority: 4
+  default_severity: High
+
+- id: web-missing-function-level-access-control
+  domain: web_api
+  owasp: "A01:2021-Broken Access Control"
+  cwe: CWE-862
+  title: Missing Authorization on Sensitive Endpoints
+  what_to_look_for: >
+    Admin-only or privileged operations (user management, config changes,
+    bulk export) reachable by any authenticated (or unauthenticated) caller
+    because the handler never checks role/permission before acting.
+  where_to_look: >
+    Route/controller definitions, middleware chains, admin API blueprints,
+    background job triggers exposed over HTTP.
+  priority: 5
+  default_severity: High
+
+- id: web-weak-crypto-algorithm
+  domain: web_api
+  owasp: "A02:2021-Cryptographic Failures"
+  cwe: CWE-327
+  title: Use of a Broken or Risky Cryptographic Algorithm
+  what_to_look_for: >
+    MD5/SHA1 used for password or token hashing, DES/RC4 for encryption,
+    home-rolled crypto, or ECB mode block ciphers.
+  where_to_look: >
+    Password hashing helpers, token/signature generation, encryption
+    utility modules, dependency configuration for TLS/cipher suites.
+  priority: 12
+  default_severity: Medium
+
+- id: web-sensitive-data-cleartext
+  domain: web_api
+  owasp: "A02:2021-Cryptographic Failures"
+  cwe: CWE-319
+  title: Cleartext Transmission or Storage of Sensitive Data
+  what_to_look_for: >
+    Passwords, tokens, PII, or payment data sent over plain HTTP, logged in
+    clear text, or persisted without encryption at rest.
+  where_to_look: >
+    HTTP client/server configuration, logging statements, database column
+    definitions, backup/export routines.
+  priority: 10
+  default_severity: High
+
+- id: web-sql-injection
+  domain: web_api
+  owasp: "A03:2021-Injection"
+  cwe: CWE-89
+  title: SQL Injection
+  what_to_look_for: >
+    User input concatenated or string-formatted directly into a SQL
+    statement instead of using parameterized queries or a query builder's
+    bind-parameter API.
+  where_to_look: >
+    DB query builders, raw SQL execution calls, ORM `.raw()`/`.extra()`
+    escape hatches, string-formatted SQL in migrations or reports.
+  priority: 1
+  default_severity: Critical
+
+- id: web-xss
+  domain: web_api
+  owasp: "A03:2021-Injection"
+  cwe: CWE-79
+  title: Cross-Site Scripting (XSS)
+  what_to_look_for: >
+    User-controlled data rendered into HTML/JS responses without
+    context-aware output encoding, or templating with autoescape disabled.
+  where_to_look: >
+    Server-rendered templates, API responses consumed by a frontend that
+    injects raw HTML, `dangerouslySetInnerHTML`/`v-html` equivalents.
+  priority: 7
+  default_severity: High
+
+- id: web-command-injection
+  domain: web_api
+  owasp: "A03:2021-Injection"
+  cwe: CWE-78
+  title: OS Command Injection
+  what_to_look_for: >
+    Untrusted request data passed to a shell command via string
+    concatenation, `shell=True`, or backticks, instead of an argument-array
+    exec with no shell interpretation.
+  where_to_look: >
+    Subprocess/shell-out helpers invoked from request handlers, image or
+    file conversion pipelines, webhook/integration code.
+  priority: 2
+  default_severity: Critical
+
+- id: web-missing-rate-limiting
+  domain: web_api
+  owasp: "A04:2021-Insecure Design"
+  cwe: CWE-799
+  title: Missing Rate Limiting / Improper Control of Interaction Frequency
+  what_to_look_for: >
+    Login, password-reset, OTP, or expensive API endpoints with no
+    throttling, allowing credential stuffing, brute force, or resource
+    exhaustion.
+  where_to_look: >
+    Auth endpoints, API gateway/middleware configuration, per-user or
+    per-IP quota logic (or its absence).
+  priority: 13
+  default_severity: Medium
+
+- id: web-security-misconfiguration
+  domain: web_api
+  owasp: "A05:2021-Security Misconfiguration"
+  cwe: CWE-16
+  title: Security Misconfiguration
+  what_to_look_for: >
+    Default credentials left enabled, unnecessary services/ports exposed,
+    permissive CORS (`*` with credentials), debug mode on in production,
+    directory listing enabled.
+  where_to_look: >
+    Deployment manifests, web server / framework config files, CORS
+    middleware setup, environment-specific settings modules.
+  priority: 14
+  default_severity: Medium
+
+- id: web-verbose-error-messages
+  domain: web_api
+  owasp: "A05:2021-Security Misconfiguration"
+  cwe: CWE-209
+  title: Information Exposure Through an Error Message
+  what_to_look_for: >
+    Stack traces, SQL errors, internal paths, or dependency versions
+    returned verbatim in API error responses instead of a generic message.
+  where_to_look: >
+    Global exception handlers, error middleware, framework debug pages
+    left reachable in production.
+  priority: 16
+  default_severity: Low
+
+- id: web-vulnerable-dependencies
+  domain: web_api
+  owasp: "A06:2021-Vulnerable and Outdated Components"
+  cwe: CWE-1104
+  title: Use of Unmaintained or Vulnerable Third-Party Components
+  what_to_look_for: >
+    Dependencies with known published CVEs, unpinned versions that can
+    drift to a vulnerable release, or libraries with no maintainer/last
+    release in years.
+  where_to_look: >
+    Dependency manifests and lockfiles, CI dependency-audit step (or its
+    absence), vendored third-party code.
+  priority: 8
+  default_severity: High
+
+- id: web-weak-authentication
+  domain: web_api
+  owasp: "A07:2021-Identification and Authentication Failures"
+  cwe: CWE-287
+  title: Improper Authentication
+  what_to_look_for: >
+    Missing or bypassable authentication checks, weak password policy,
+    credential comparison that isn't constant-time, session tokens that
+    don't expire or rotate on privilege change.
+  where_to_look: >
+    Login/session handlers, token issuance and validation code,
+    password-reset flows, API-key verification middleware.
+  priority: 6
+  default_severity: High
+
+- id: web-session-fixation
+  domain: web_api
+  owasp: "A07:2021-Identification and Authentication Failures"
+  cwe: CWE-384
+  title: Session Fixation
+  what_to_look_for: >
+    Session identifier is not regenerated after a successful login,
+    letting an attacker pre-set and later hijack a victim's session id.
+  where_to_look: >
+    Session middleware, login success handlers, "remember me" cookie
+    issuance logic.
+  priority: 15
+  default_severity: Medium
+
+- id: web-insecure-deserialization
+  domain: web_api
+  owasp: "A08:2021-Software and Data Integrity Failures"
+  cwe: CWE-502
+  title: Deserialization of Untrusted Data
+  what_to_look_for: >
+    Pickle, YAML `load` (unsafe loader), Java `ObjectInputStream`, or
+    similar deserializers applied to request bodies, cookies, or cached
+    blobs an attacker can influence.
+  where_to_look: >
+    Session/cookie decoding, message-queue consumers, cache deserialization
+    helpers, API endpoints accepting serialized object payloads.
+  priority: 3
+  default_severity: Critical
+
+- id: web-unsigned-code-integrity
+  domain: web_api
+  owasp: "A08:2021-Software and Data Integrity Failures"
+  cwe: CWE-494
+  title: Download of Code or Updates Without Integrity Check
+  what_to_look_for: >
+    Auto-update, plugin, or CI/CD pipelines that fetch and execute code or
+    artifacts over an unauthenticated channel without verifying a
+    signature or checksum.
+  where_to_look: >
+    Auto-updater modules, CI/CD deploy scripts, plugin/extension loaders
+    that fetch remote code.
+  priority: 11
+  default_severity: High
+
+- id: web-insufficient-logging
+  domain: web_api
+  owasp: "A09:2021-Security Logging and Monitoring Failures"
+  cwe: CWE-778
+  title: Insufficient Logging and Monitoring
+  what_to_look_for: >
+    Authentication failures, access-control denials, and high-value
+    transactions that produce no audit trail, or logs that are never
+    monitored/alerted on.
+  where_to_look: >
+    Auth and authorization failure paths, payment/transaction handlers,
+    logging configuration and alerting integration (or its absence).
+  priority: 17
+  default_severity: Low
+
+- id: web-ssrf
+  domain: web_api
+  owasp: "A10:2021-Server-Side Request Forgery (SSRF)"
+  cwe: CWE-918
+  title: Server-Side Request Forgery (SSRF)
+  what_to_look_for: >
+    Server-side code fetches a URL supplied (directly or indirectly) by the
+    client — webhooks, image-fetch-by-URL, PDF renderers — without
+    restricting destination to an allow-list, enabling access to internal
+    services or cloud metadata endpoints.
+  where_to_look: >
+    Webhook/callback URL handlers, "fetch remote resource" features,
+    HTTP client wrappers used by background workers.
+  priority: 9
+  default_severity: High
