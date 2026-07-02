@@ -67,7 +67,7 @@ def coverage_report(state: HuntState) -> dict[str, Any]:
     items = list(state.items.values())
     total = len(items)
 
-    by_state: dict[str, int] = {canonical: 0 for canonical in ITEM_STATES}
+    by_state: dict[str, int] = dict.fromkeys(ITEM_STATES, 0)
     by_class: dict[str, dict[str, Any]] = {}
 
     for item in items:
@@ -75,9 +75,7 @@ def coverage_report(state: HuntState) -> dict[str, Any]:
         by_state[item_state] = by_state.get(item_state, 0) + 1
 
         cls = _class_key(item)
-        bucket = by_class.setdefault(
-            cls, {"total": 0, "by_state": {canonical: 0 for canonical in ITEM_STATES}}
-        )
+        bucket = by_class.setdefault(cls, {"total": 0, "by_state": dict.fromkeys(ITEM_STATES, 0)})
         bucket["total"] += 1
         bucket["by_state"][item_state] = bucket["by_state"].get(item_state, 0) + 1
 
