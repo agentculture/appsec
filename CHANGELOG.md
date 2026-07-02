@@ -5,6 +5,44 @@ All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/). This project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-07-02
+
+### Added
+
+- **The App Security toolbelt** — appsec becomes a stateful, resumable
+  vulnerability-hunt guide. New verbs: `scope` (interrogate the target and
+  derive a prioritized checklist), `status`/`next` (read-only coverage +
+  recommended next item), `finding` (record/list structured findings; recording
+  against a checklist item advances it to `finding`), `report` (export findings
+  + coverage to markdown/JSON), and `resume` (restore exact open/checked/finding
+  state). `learn` now teaches threat-model framing and scaffolds a portable
+  checklist template plus a vendorable `SKILL.md` kit (`--scaffold <domain>`).
+- Hunt engine under `appsec/hunt/`: append-only JSONL event store
+  (`store.py`/`events.py`), event→`HuntState` reducer (`state.py`),
+  scope→checklist derivation (`scope.py`), read-only coverage + next-move
+  (`coverage.py`), structured `Finding` model (`findings.py`), report export
+  (`report.py`), and a boundary guardrail (`guardrails.py`) that enforces
+  "guide, not scanner" — the package never shells out or emits an exploit/raw
+  scanner verdict.
+- Declarative vulnerability knowledge base under `appsec/knowledge/` (YAML +
+  loader), grounded in the OWASP Top 10 (2021) with canonical CWE ids and a
+  Low/Medium/High/Critical severity scale; v1 covers web/API/backend and
+  CLI/library. Extensible by editing data only. Cloud/IaC ([#18]) and
+  LLM-app/agent surface ([#19]) deferred.
+- `appsec/cli/_render.py` dual-operator render layer (stable-key `--json` vs
+  human prose). Converged spec (`docs/specs/`) and buildable plan
+  (`docs/plans/`) committed as the design trail.
+- `pyyaml` runtime dependency (knowledge-base loader).
+
+### Changed
+
+- Retired the `explain` / `whoami` placeholder verbs; the CLI surface is now the
+  hunt loop. Chassis internals (`_AppsecArgumentParser`, `_dispatch`, `--json`
+  hint, stdout/stderr split) unchanged — new verbs inherit them.
+
+[#18]: https://github.com/agentculture/appsec/issues/18
+[#19]: https://github.com/agentculture/appsec/issues/19
+
 ## [0.2.0] - 2026-05-25
 
 ### Added

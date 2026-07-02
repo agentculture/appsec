@@ -45,7 +45,7 @@ def _argv_has_json(argv: list[str] | None) -> bool:
 def _build_parser() -> argparse.ArgumentParser:
     parser = _AppsecArgumentParser(
         prog="appsec",
-        description="appsec — an application-security agent (greenfield).",
+        description="appsec — a stateful, resumable vulnerability-hunt guide.",
     )
     parser.add_argument(
         "--version",

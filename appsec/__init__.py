@@ -1,4 +1,4 @@
-"""appsec — an application-security agent (greenfield AgentCulture sibling)."""
+"""appsec — a stateful, resumable vulnerability-hunt guide (AgentCulture sibling)."""
 
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _v
