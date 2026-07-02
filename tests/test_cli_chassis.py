@@ -1,4 +1,4 @@
-"""Tests for the appsec CLI chassis (verbs are registered in later tasks)."""
+"""Tests for the appsec CLI chassis (verb wiring lives in test_cli_wiring.py)."""
 
 from __future__ import annotations
 

@@ -1,0 +1,116 @@
+# CLI + library knowledge base.
+#
+# Grounded in the OWASP Top 10 (2021) categories (the closest applicable
+# category for a non-web codebase) with a canonical CWE id per entry. See
+# appsec/knowledge/__init__.py for the schema and the `priority` convention
+# (lower = check earlier / higher value).
+
+- id: cli-path-traversal
+  domain: cli_library
+  owasp: "A01:2021-Broken Access Control"
+  cwe: CWE-22
+  title: Path Traversal via Untrusted File Arguments
+  what_to_look_for: >
+    A file path built from a CLI argument, environment variable, or config
+    value is opened/written/extracted without normalizing and containing it
+    to an expected base directory, letting `../` (or an absolute path)
+    escape to arbitrary filesystem locations.
+  where_to_look: >
+    Argument parsers that accept `--output`/`--file`/`--path`-style flags,
+    file-open helpers, archive (zip/tar) extraction code, plugin/config
+    file resolution.
+  priority: 1
+  default_severity: High
+
+- id: cli-command-injection
+  domain: cli_library
+  owasp: "A03:2021-Injection"
+  cwe: CWE-78
+  title: OS Command Injection via Subprocess/Shell Invocation
+  what_to_look_for: >
+    A subprocess or shell-out call is built by string concatenation or
+    `shell=True` from a CLI argument, config value, or file content the
+    user (or a plugin) controls, instead of an argument-array exec with no
+    shell interpretation.
+  where_to_look: >
+    Subprocess wrappers, "run this hook/script" plugin execution, `git`/
+    package-manager shell-outs, template or Makefile-generation code.
+  priority: 2
+  default_severity: Critical
+
+- id: cli-unsafe-deserialization
+  domain: cli_library
+  owasp: "A08:2021-Software and Data Integrity Failures"
+  cwe: CWE-502
+  title: Unsafe Deserialization of Config, Plugin, or Cache Data
+  what_to_look_for: >
+    `pickle.load`, `yaml.load` without a safe loader, `eval`/`exec` on file
+    content, or an equivalent deserializer applied to a config, plugin
+    manifest, or cache/session file that a user or a downloaded package can
+    influence.
+  where_to_look: >
+    Config file loaders, plugin/extension discovery and manifest parsing,
+    cache or session restore code, `.pkl`/pickled state files.
+  priority: 3
+  default_severity: Critical
+
+- id: cli-privilege-boundary
+  domain: cli_library
+  owasp: "A01:2021-Broken Access Control"
+  cwe: CWE-269
+  title: Improper Privilege Management / Missing Privilege Drop
+  what_to_look_for: >
+    A CLI or daemon elevates privileges (setuid, sudo helper, admin API
+    token) to perform one operation but never drops back to the least-
+    privileged level afterward, or plugin code runs with the same
+    privileges as the host process with no sandboxing boundary.
+  where_to_look: >
+    Install/setup scripts, daemon or service entrypoints, plugin/extension
+    loading and sandboxing code, `setuid`/`sudo`/token-elevation helpers.
+  priority: 4
+  default_severity: High
+
+- id: cli-vulnerable-dependencies
+  domain: cli_library
+  owasp: "A06:2021-Vulnerable and Outdated Components"
+  cwe: CWE-1104
+  title: Use of Unmaintained or Vulnerable Third-Party Dependencies
+  what_to_look_for: >
+    Dependencies pinned to versions with known published CVEs, unpinned
+    ranges that can silently drift to a vulnerable release, or packages
+    with no maintained upstream (abandoned repo, no releases in years).
+  where_to_look: >
+    `pyproject.toml`/`requirements*.txt`/`package.json`, lockfiles, vendored
+    third-party code, CI dependency-audit step (or its absence).
+  priority: 5
+  default_severity: High
+
+- id: cli-dependency-confusion
+  domain: cli_library
+  owasp: "A08:2021-Software and Data Integrity Failures"
+  cwe: CWE-1035
+  title: Dependency / Supply-Chain Confusion and Unverified Package Sources
+  what_to_look_for: >
+    An internal-only package name is also resolvable from a public index
+    (dependency confusion), or packages/artifacts are installed from a
+    custom index or URL without hash or signature verification.
+  where_to_look: >
+    Package manager config (pip/npm/cargo index URLs), CI install steps,
+    private registry naming, lockfile hash-pinning (or its absence).
+  priority: 6
+  default_severity: High
+
+- id: cli-hardcoded-secrets
+  domain: cli_library
+  owasp: "A07:2021-Identification and Authentication Failures"
+  cwe: CWE-798
+  title: Hard-Coded Credentials in CLI Config, Scripts, or Source
+  what_to_look_for: >
+    API keys, tokens, or passwords embedded directly in source code,
+    shipped default config files, install scripts, or committed example/
+    test fixtures instead of being supplied at runtime.
+  where_to_look: >
+    Config templates and defaults, install/bootstrap scripts, example
+    files intended to be copied by users, test fixtures.
+  priority: 7
+  default_severity: High

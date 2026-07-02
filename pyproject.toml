@@ -1,6 +1,6 @@
 [project]
 name = "appsec"
-version = "0.3.0"
+version = "0.4.0"
 description = "appsec — an application-security agent (greenfield AgentCulture sibling)."
 readme = "README.md"
 license = "MIT"
@@ -13,7 +13,9 @@ classifiers = [
     "Topic :: Software Development",
     "Intended Audience :: Developers",
 ]
-dependencies = []
+dependencies = [
+    "pyyaml>=6.0",
+]
 
 [project.urls]
 Homepage = "https://github.com/agentculture/appsec"

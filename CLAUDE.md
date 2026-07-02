@@ -4,12 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Status
 
-`appsec` is an AgentCulture sibling repo. The onboarding scaffold is in place
-(package, CLI chassis, CI, vendored skills); the actual application-security
-agent — what it analyzes, its real command surface, its architecture — has
-**not** been designed yet. The `learn` / `explain` / `whoami` verbs are honest
-placeholder stubs. Known gaps and deferred work are tracked in the repo's
-onboarding gaps issue.
+`appsec` is an AgentCulture sibling repo: **the App Security toolbelt** — a
+stateful CLI that guides an agent or human through a resumable vulnerability
+hunt (scope → prioritized checklist → coverage → findings → report → resume),
+persisting an append-only JSONL event log under `.appsec/`. It is a guide and
+state-keeper, **not** a scanner or exploit engine (enforced by
+`appsec/hunt/guardrails.py`). The design trail is in `docs/specs/` and
+`docs/plans/` (produced via the `/think` → `/spec-to-plan` skills). Deferred KB
+domains are tracked in issues #18 (cloud/IaC) and #19 (LLM-app/agent surface).
 
 ## Build / Install
 
@@ -21,7 +23,7 @@ uv sync                       # install the package + dev dependencies
 
 ```bash
 uv run appsec --version       # or: uv run python -m appsec
-uv run appsec learn           # placeholder verbs: learn / explain / whoami
+uv run appsec learn           # verbs: learn / scope / status (next) / finding / report / resume
 ```
 
 ## Test
@@ -50,9 +52,17 @@ Bandit and pylint run in CI (`.github/workflows/security-checks.yml`).
   exceptions to structured exit codes). `main()` is the entry point, exposed
   as the `appsec` console script and via `python -m appsec`.
 - `appsec/cli/_errors.py` — `AppsecError` and the exit-code policy.
-- `appsec/cli/_output.py` — strict stdout/stderr split helpers.
-- `appsec/cli/_commands/` — one module per verb, each exposing `register()`.
-  All three verbs are currently greenfield stubs.
+- `appsec/cli/_output.py` — strict stdout/stderr split helpers;
+  `appsec/cli/_render.py` — the dual-operator (`--json` vs prose) render layer.
+- `appsec/cli/_commands/` — one module per verb (learn, scope, status, finding,
+  report+resume), each exposing `register()`.
+- `appsec/hunt/` — the engine: `store.py`/`events.py` (append-only JSONL event
+  log), `state.py` (event→`HuntState` reducer), `scope.py` (scope→checklist
+  derivation), `coverage.py` (read-only coverage + next-move), `findings.py`
+  (structured `Finding`), `report.py` (markdown/JSON export), `guardrails.py`
+  (the no-scanner/no-exploit boundary).
+- `appsec/knowledge/` — declarative YAML vulnerability KB + loader (OWASP Top 10
+  + CWE), extensible by editing data only.
 
 ## Version Management
 
