@@ -116,8 +116,13 @@ class HuntState:
             raise ValueError(f"item {item_id!r} moved to 'skipped' without a reason")
         item = self.items[item_id]
         item["state"] = new_state
-        if reason is not None:
+        if new_state == "skipped":
             item["reason"] = reason
+        else:
+            # Only a "skipped" item carries a reason; a transition away from
+            # "skipped" (reopen, clear, etc.) must drop the stale one rather
+            # than let it linger and resurface in `appsec resume`/reports.
+            item.pop("reason", None)
 
     # --- queries --------------------------------------------------------
     def items_by_state(self) -> dict[str, list[dict[str, Any]]]:

@@ -287,3 +287,42 @@ def test_add_without_item_does_not_change_any_item_state(tmp_path, monkeypatch):
     state = materialize(HuntStore())
     assert state.items["web-sql-injection"]["state"] == "open"
     assert len(state.findings) == 1
+
+
+# ---------------------------------------------------------------------------
+# Required core fields (Qodo #6): add must not persist a finding with a
+# missing location/class/severity/evidence.
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "field, flag",
+    [
+        ("location", "--location"),
+        ("vuln_class", "--class"),
+        ("severity", "--severity"),
+        ("evidence", "--evidence"),
+    ],
+)
+def test_add_requires_core_fields(tmp_path, monkeypatch, field, flag):
+    monkeypatch.chdir(tmp_path)
+    _seed_hunt(HuntStore())
+
+    with pytest.raises(AppsecError) as excinfo:
+        cmd_finding(_add_namespace(**{field: None}))
+
+    assert flag in excinfo.value.remediation
+    # And the rejected add must not have appended anything.
+    assert materialize(HuntStore()).findings == []
+
+
+def test_add_with_all_core_fields_still_succeeds(tmp_path, monkeypatch):
+    """The happy path (all four core fields present) is unaffected."""
+    monkeypatch.chdir(tmp_path)
+    _seed_hunt(HuntStore())
+
+    rc = cmd_finding(_add_namespace())
+    assert rc == 0
+
+    state = materialize(HuntStore())
+    assert len(state.findings) == 1

@@ -179,6 +179,30 @@ def test_skip_without_reason_raises():
         HuntState.from_events(events)
 
 
+# --- stale skip reason is cleared on transition away (Qodo #5) ----------
+def test_reason_is_dropped_when_item_transitions_away_from_skipped():
+    events = [
+        _item("i1", "open"),
+        ev.item_state_changed(item_id="i1", state="skipped", reason="out of scope"),
+        ev.item_state_changed(item_id="i1", state="cleared"),
+    ]
+    state = HuntState.from_events(events)
+    item = state.items["i1"]
+    assert item["state"] == "cleared"
+    assert "reason" not in item
+
+
+def test_currently_skipped_item_retains_its_reason():
+    events = [
+        _item("i1", "open"),
+        ev.item_state_changed(item_id="i1", state="skipped", reason="out of scope"),
+    ]
+    state = HuntState.from_events(events)
+    item = state.items["i1"]
+    assert item["state"] == "skipped"
+    assert item["reason"] == "out of scope"
+
+
 def test_unknown_event_type_raises():
     events = [ev.Event("not_a_real_type", {"x": 1})]
     with pytest.raises(ValueError):

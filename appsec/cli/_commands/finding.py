@@ -7,6 +7,13 @@ finding materialized so far from the hunt's event log. Both subactions
 require a hunt to already exist (``appsec scope`` must have run first) and
 fail with a structured :class:`~appsec.cli._errors.AppsecError` otherwise.
 
+``--location``, ``--class``, ``--severity``, and ``--evidence`` are not
+argparse-required (``finding list`` shares the same parser), so ``add``
+validates their presence explicitly via :func:`_require_add_fields` before
+building a :class:`~appsec.hunt.findings.Finding` — a missing core field
+raises a structured error naming the absent flag(s) rather than surfacing
+as an opaque downstream ``TypeError``.
+
 The subaction is a plain positional ``action`` (``{add, list}``, default
 ``"list"``) rather than a nested subparser — simple enough to keep the
 handler testable via a plain :class:`argparse.Namespace`, no CLI round-trip
@@ -25,6 +32,15 @@ from appsec.hunt.state import HuntState, materialize
 
 _ACTIONS = ("add", "list")
 
+#: Core fields ``finding add`` cannot persist a finding without, paired
+#: with the CLI flag used to name them in the remediation hint.
+_REQUIRED_ADD_FIELDS = (
+    ("location", "--location"),
+    ("vuln_class", "--class"),
+    ("severity", "--severity"),
+    ("evidence", "--evidence"),
+)
+
 
 def _no_hunt_error() -> AppsecError:
     return AppsecError(
@@ -40,6 +56,29 @@ def _unknown_item_error(item_id: str) -> AppsecError:
         message=f"unknown checklist item: {item_id!r}",
         remediation="record findings against an item id from the current checklist",
     )
+
+
+def _missing_required_add_fields(args: argparse.Namespace) -> list[str]:
+    """CLI flag names for any required ``finding add`` field left unset."""
+    return [flag for attr, flag in _REQUIRED_ADD_FIELDS if not getattr(args, attr, None)]
+
+
+def _require_add_fields(args: argparse.Namespace) -> None:
+    """Raise a structured error if any core ``finding add`` field is missing.
+
+    Argparse doesn't mark ``--location``/``--class``/``--severity``/
+    ``--evidence`` as required (so ``finding list`` can share the same
+    parser), so ``_cmd_add`` validates explicitly rather than letting a
+    ``None`` value reach :class:`~appsec.hunt.findings.Finding` and fail
+    with an opaque downstream error.
+    """
+    missing = _missing_required_add_fields(args)
+    if missing:
+        raise AppsecError(
+            code=EXIT_USER_ERROR,
+            message="finding add requires --location, --class, --severity, and --evidence",
+            remediation=f"provide the missing flag(s): {', '.join(missing)}",
+        )
 
 
 def _add_human(payload: dict) -> str:
@@ -65,6 +104,8 @@ def _list_human(payload: dict) -> str:
 
 
 def _cmd_add(args: argparse.Namespace, store: HuntStore, state: HuntState) -> int:
+    _require_add_fields(args)
+
     item_id = getattr(args, "item", None)
     if item_id is not None and item_id not in state.items:
         raise _unknown_item_error(item_id)

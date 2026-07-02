@@ -57,6 +57,7 @@ def _build_parser() -> argparse.ArgumentParser:
     from appsec.cli._commands import finding as _finding_cmd
     from appsec.cli._commands import learn as _learn_cmd
     from appsec.cli._commands import report as _report_cmd
+    from appsec.cli._commands import resume as _resume_cmd
     from appsec.cli._commands import scope as _scope_cmd
     from appsec.cli._commands import status as _status_cmd
 
@@ -65,6 +66,7 @@ def _build_parser() -> argparse.ArgumentParser:
     _status_cmd.register(sub)
     _finding_cmd.register(sub)
     _report_cmd.register(sub)
+    _resume_cmd.register(sub)
 
     return parser
 
