@@ -19,7 +19,7 @@ import argparse
 
 from appsec.cli._errors import EXIT_USER_ERROR, AppsecError
 from appsec.cli._render import render
-from appsec.hunt import HuntStore
+from appsec.hunt import HuntStore, item_state_changed
 from appsec.hunt.findings import Finding, record_finding
 from appsec.hunt.state import HuntState, materialize
 
@@ -79,6 +79,11 @@ def _cmd_add(args: argparse.Namespace, store: HuntStore, state: HuntState) -> in
         item_id=item_id,
     )
     record_finding(store, finding)
+
+    # Recording a finding against a checklist item advances that item's state to
+    # "finding", so coverage and resume reflect that the item has been worked.
+    if item_id is not None:
+        store.append(item_state_changed(item_id=item_id, state="finding"))
 
     json_mode = bool(getattr(args, "json", False))
     render(

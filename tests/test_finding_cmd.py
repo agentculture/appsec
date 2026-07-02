@@ -257,3 +257,33 @@ def test_register_wires_class_flag_to_vuln_class_dest():
     assert args.vuln_class == "A03:2021-Injection / CWE-89"
     assert args.action == "add"
     assert args.func is cmd_finding
+
+
+def test_add_against_item_advances_item_state_to_finding(tmp_path, monkeypatch):
+    """Recording a finding against a checklist item marks that item 'finding'."""
+    monkeypatch.chdir(tmp_path)
+    _seed_hunt(HuntStore())
+
+    # Before: the seeded item is open.
+    assert materialize(HuntStore()).items["web-sql-injection"]["state"] == "open"
+
+    rc = cmd_finding(_add_namespace(item="web-sql-injection"))
+    assert rc == 0
+
+    # After: the item has advanced to 'finding' via an item_state_changed event.
+    state = materialize(HuntStore())
+    assert state.items["web-sql-injection"]["state"] == "finding"
+    assert len(state.findings) == 1
+
+
+def test_add_without_item_does_not_change_any_item_state(tmp_path, monkeypatch):
+    """A finding with no --item records the finding but transitions no item."""
+    monkeypatch.chdir(tmp_path)
+    _seed_hunt(HuntStore())
+
+    rc = cmd_finding(_add_namespace(item=None))
+    assert rc == 0
+
+    state = materialize(HuntStore())
+    assert state.items["web-sql-injection"]["state"] == "open"
+    assert len(state.findings) == 1
